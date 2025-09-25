@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: billing_db
+      POSTGRES_USER: billing_user
+      POSTGRES_PASSWORD: billing_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - billing_network
+
+  billing-service:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: billing_db
+      DB_USER: billing_user
+      DB_PASSWORD: billing_pass
+      DB_SSLMODE: disable
+      GIN_MODE: release
+    depends_on:
+      - postgres
+    networks:
+      - billing_network
+
+volumes:
+  postgres_data:
+
+networks:
+  billing_network:
+    driver: bridge
